@@ -1,0 +1,312 @@
+import random
+import bcrypt
+import sys
+from time import sleep
+
+USERS_FILE = "users.csv"
+SYMBOLS = "!.@#$%^&*()_[]"
+
+# from Common.qarm_interface_wrapper import *
+
+# GRIPPER_IMPLEMENTATION = 1
+# arm = QArmInterface(GRIPPER_IMPLEMENTATION)
+# scan_barcode = BarcodeScanner.scan_barcode
+
+def complete_order(userid, product_list):
+
+    discount = random.randint(5,50)/100
+    sub_total = 0
+    total_output = ""
+    product_quantity = len(product_list)
+
+    print("\n========================================")
+    print("              WAREHOUSE RECEIPT")
+    print("========================================")
+
+
+    for i in range(product_quantity):
+        item_name = str(product_list[i][0])
+        total_output += item_name + ","
+        item_cost = float(product_list[i][1])
+        sub_total += item_cost
+        print(f"{i+1}.) {item_name} ${item_cost:.2f}")
+
+    tax = 0.13
+    total_tax = tax * sub_total
+    current_discount = sub_total * discount
+    total = sub_total + total_tax - current_discount
+
+    print("----------------------------------------")
+    print(f"{'Subtotal'} ${sub_total:.2f}")
+    print(f"{'Tax (13%)'} ${total_tax:.2f}")
+    print(f"{'Discount (' + str(int(discount*100)) + '%)'} -${current_discount:.2f}")
+    print("----------------------------------------")
+    print(f"{'TOTAL'} ${total:.2f}")
+    print("========================================")
+
+    # Count previous orders
+    order_count = 0
+    file = open("orders.csv", "r")
+
+    for line in file:
+        if line.strip() != "":
+            order_count += 1
+    file.close()
+
+
+    # Save new order
+    file = open("orders.csv", "a")
+    file.write(f"{userid},{total:.2f},{total_output}\n")
+    file.close()
+    order_count += 1
+    print(f"\nThank you for your purchase!")
+    print(f"You have placed {order_count} orders so far.")
+    print("========================================")
+
+def count_products(userid):
+    file=open("orders.csv")
+    stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl","Labubu"]
+    count=[0,0,0,0,0,0,0]
+    for line in file:
+        line_list=line.split(",")
+        if line_list[0]==userid:
+            for i in range(2,len(line_list)):
+                for k in range(len(stock)):
+                    if stock[k]==line_list[i]:
+                        count[k]+=1
+    file.close()
+    return count
+
+def customer_summary(userid):
+    file=open("orders.csv")
+    total_order=0
+    total_spent=0
+    for line in file:
+        line_list=line.split(",")
+        if line_list[0]==userid:
+            total_order+=1
+            total_spent+=float(line_list[1])
+    count=count_products(userid)
+    # receipt_print(userid,count,total_order,total_spent)
+    file.close()
+
+def main():
+    print("Welcome to the Warehouse Control System!")
+    userid = None
+    status = False
+
+    while not status:
+        user_choice = int(input("Do you wish to sign up or login?\n1. Sign up\n2. Login\n"))
+        if user_choice == 1:
+            sign_up()
+        elif user_choice == 2:
+            userid = authenticate()
+            if userid:
+                status = True
+            else:
+                print("Login Authentication Failed!")
+        else:
+            print("Invalid Input, Please only input 1 or 2")
+
+    while status:
+        user_scan = input("Do you wish to start scanning? \nEnter Y or N Only!")
+        user_scan = user_scan.strip().lower()
+        
+        if (user_scan=="y"):
+            scanner = True
+            item_list = []
+
+            # while scanner:
+            #     barcode = scan_barcode()
+
+            #     product_info = lookup_products(barcode)
+            #     item_list.append(product_info)
+
+            #     scan_continue = input("Do you wish to continue scanning? \nY or N Only!")
+            #     scan_continue = scan_continue.strip().lower()
+            #     if scan_continue == "n":
+            #         scanner = False
+
+            item_list.append(lookup_products("Sponge Bottle")) # remove later, testing only
+
+            pack_products(item_list)
+            complete_order(userid, item_list)
+
+            new_order = input("Do you wish to do another order? \nY or N Only!")
+            new_order = new_order.strip().lower()
+            if new_order == "n":
+                status = False
+                break
+        else:
+            status = False
+
+    customer_summary(userid)
+
+def sign_up():
+
+    existing_userids = []
+    users_file = open(USERS_FILE, "r")
+    for line in users_file:
+        existing_userids.append(line.split(",")[0])
+    users_file.close()
+
+    userid = input("Input new userid: ")
+    while userid in existing_userids:
+        print("Error: that userid is already taken.")
+        userid = input("Input new userid: ")
+
+    valid = False
+    while not valid:
+        password = input("Input new password: ")
+        has_upper = False
+        has_lower = False
+        has_digit = False
+        has_symbol = False
+        for character in password:
+            if character.isupper():
+                has_upper = True
+            if character.islower():
+                has_lower = True
+            if character.isdigit():
+                has_digit = True
+            if character in SYMBOLS:
+                has_symbol = True
+
+        if len(password) >= 6 and has_upper and has_lower and has_digit and has_symbol:
+            valid = True
+        else:
+            print("Error: password must be at least 6 characters and have an uppercase letter, a lowercase letter, a digit, and a symbol from " + SYMBOLS)
+
+    hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    users_file = open(USERS_FILE, "a")
+    users_file.write(userid + "," + hash + "\n")
+    users_file.close()
+
+    print("Success! Your account has been created.")
+
+def authenticate():
+
+
+    has_account = input("Do you have an account? (yes/no): ")
+    if has_account != "yes":
+        sign_up()
+
+    while True:
+        userid = input("Enter your userid: ")
+        password = input("Enter your password: ")
+
+
+        users_file = open(USERS_FILE, "r")
+        for line in users_file:
+            parts = line.strip().split(",")
+            if parts[0] == userid and bcrypt.checkpw(password.encode('utf-8'), parts[1].encode('utf-8')):
+                users_file.close()
+                print("Login successful!")
+                return userid
+        users_file.close()
+
+        print("Error: incorrect userid or password. Please try again.")
+
+def lookup_products(products):
+    file = open("products.csv")
+    products_list = {}
+    output = []
+
+    for line in file:
+        name = line.strip().split(",")[0]
+        price = line.strip().split(",")[1]
+
+        products_list[name] = price
+
+    file.close()
+
+    for product in products.split(","):
+        if product not in products_list:
+            print(f"Product {product} not found.")
+        else:
+            output.append([product, products_list[product]])
+
+    return output
+
+def pack_products(product_list: list[tuple]):
+    for order in product_list:
+        for (item, _) in order:
+
+            # q arm commands 
+            if item == "Sponge":
+                grab_product(27, 58, -25, 25) # sponge
+            elif item == "Bottle":
+                grab_product(20, 54, -24.5, 28) # bottle
+            elif item == "Rook":
+                grab_product(14, 53, -20, 25) # rook
+            elif item == "Dice":
+                grab_product(8.5, 55, -18, 30) # dice
+            elif item == "WitchHat":
+                grab_product(-2.5, 55.5, -20, 12) # witch hat
+            elif item == "Bowl":
+                grab_product(-8, 56.5, -19, 40) # bowl
+            else:
+                continue
+
+def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
+    arm.home()
+
+    if (gripper_angle == 40): # Bowl
+        arm.rotate_gripper(gripper_angle*1.75)
+    else:
+        arm.rotate_gripper(gripper_angle)
+
+    arm.rotate_base(base_angle)
+    arm.rotate_elbow(elbow_angle)
+    arm.rotate_shoulder(shoulder_angle)
+    arm.rotate_gripper(-150)
+
+    if (gripper_angle == 40): # Bowl
+        sleep(1)
+        arm.rotate_gripper(-10)
+    else:
+        arm.rotate_gripper(-3.5)
+
+    arm.rotate_shoulder(-shoulder_angle)
+    arm.rotate_elbow(-elbow_angle)
+
+    arm.rotate_base(-90 - base_angle)
+    arm.rotate_elbow(30)
+    arm.rotate_shoulder(10)
+    arm.rotate_gripper(gripper_angle)
+
+    sleep(1)
+    arm.rotate_gripper(-150)
+
+    return
+
+def lookup_products(products: str) -> list[tuple]:
+    """
+    Returns: list[tuple(str, int)]
+    """
+
+    file = open("products.csv")
+    products_list = {}
+    output = []
+
+    for line in file:
+        name = line.strip().split(",")[0]
+        price = line.strip().split(",")[1]
+
+        products_list[name] = price
+
+    file.close()
+
+    for product in products.strip().split(" "):
+        if product not in products_list:
+            print(f"Product {product} not found.")
+        else:
+            output.append((product, products_list[product]))
+
+    return output
+
+# Need to create users.csv and orders.csv before running
+
+main()
+
+# arm.end_arm_connection()
