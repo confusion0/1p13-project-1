@@ -7,7 +7,7 @@ USERS_FILE = "users.csv"
 SYMBOLS = "!.@#$%^&*()_[]"
 
 # from Common.qarm_interface_wrapper import *
-
+#change
 # GRIPPER_IMPLEMENTATION = 1
 # arm = QArmInterface(GRIPPER_IMPLEMENTATION)
 # scan_barcode = BarcodeScanner.scan_barcode
