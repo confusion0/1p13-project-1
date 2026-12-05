@@ -82,6 +82,103 @@ def scan_barcode():
     if ("and" in item_list):
         item_list.remove("and")
 
+def lookup_products(products): #Converts products string into a 2D list with name and prices
+    """
+    Returns: list
+    """
+
+    file = open("products.csv", "r")
+    products_list = [] #List
+    output = []
+
+    for line in file:
+        object = line.strip().split(",") #Splits the line into [product, price]
+        name = object[0] #Takes name
+        price = float(object[1]) #Takes price
+        products_list.append([name, price]) #Add the name and price as a list into a 2D list
+    file.close()
+
+    scanned_input = products.strip().split() #Takes the string and splits into a list of items
+    for product in (scanned_input): #loop of all items in scanned_input
+        found = False
+        for item in products_list: #loop of all items in products_list(database)
+            if product == item[0]:
+                output.append(item) #Adds the list[product, price] into another 2D list
+                found = True
+                break
+        if not found:
+            print(f"Product {product} is not found!\n")
+    return output
+
+def pack_products(product_list):
+    for order in product_list: #loop in 2D list for each sub list
+        item = order[0] #Takes only the name to cross reference
+        
+        #Q-arm movement indicator
+        arm.set_led_colour([1,1,0]) #Yellow, to indicate it is ready to move
+        #Q-arm commands using a helper function to pick up objects
+        if item == "Sponge":
+            grab_product(27, 58, -25, 25) # Sponge
+        elif item == "Bottle":
+            grab_product(20, 54, -24.5, 28) # Bottle
+        elif item == "Rook":
+            grab_product(14, 53, -20, 25) # Rook
+        elif item == "D12":
+            grab_product(8.5, 55, -18, 30) # D12
+        elif item == "WitchHat":
+            grab_product(-2.5, 55.5, -20, 12) # Witch Hat
+        elif item == "Bowl":
+            grab_product(-8, 56.5, -19, 40) # Bowl
+        else:
+            raise ValueError(f"Unknown product({item}) detected!!")
+        #Status of Item
+        print(f"Item:{item} is dropped in the basket.")
+        
+    arm.set_led_colour([0, 1, 0]) #Q-arm is done and will be at rest (Green)     
+
+def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
+    """
+    Helper function with coordinate system processing
+    """
+    #Origin
+    arm.home()
+
+    #Opening claw
+    if (gripper_angle == 40): #Opening up for the bowl
+        arm.rotate_gripper(gripper_angle*1.75)
+    else:
+        arm.rotate_gripper(gripper_angle)
+    
+    arm.set_led_colour([1, 0, 0]) #Indicating the arm is moving (Red) [red,green,blue]
+    #Picking object up process
+    arm.rotate_base(base_angle) #Base Motor Command
+    arm.rotate_elbow(elbow_angle) #Elbow Motor Command
+    arm.rotate_shoulder(shoulder_angle) #Shoulder Motor Command
+    arm.rotate_gripper(-150) #Closing claw to MAX
+
+    #Locking process
+    if (gripper_angle == 40): #Locking bowl special case
+        sleep(1)
+        arm.rotate_gripper(-10)
+    else:
+        arm.rotate_gripper(-3.5)
+
+    #Reset to home
+    arm.rotate_shoulder(-shoulder_angle)
+    arm.rotate_elbow(-elbow_angle)
+
+    #Move to drop box process
+    arm.rotate_base(-90 - base_angle)
+    arm.rotate_elbow(30)
+    arm.rotate_shoulder(10)
+    arm.rotate_gripper(gripper_angle)
+
+    #Resetting the claw to a standard point
+    sleep(1)
+    arm.rotate_gripper(-150)
+    arm.set_led_colour([1, 0.3, 0]) #Indicating the arm is done and awaiting (Orange) [red,green,blue]
+    return
+
 def complete_order(userid, product_list):
 
     discount = random.randint(5,50)/100
@@ -213,89 +310,9 @@ def main():
     customer_summary(userid)
 
 
-def pack_products(product_list: list[tuple]):
-    for order in product_list:
-        for (item, _) in order:
-
-            # q arm commands 
-            if item == "Sponge":
-                grab_product(27, 58, -25, 25) # sponge
-            elif item == "Bottle":
-                grab_product(20, 54, -24.5, 28) # bottle
-            elif item == "Rook":
-                grab_product(14, 53, -20, 25) # rook
-            elif item == "D12":
-                grab_product(8.5, 55, -18, 30) # dice
-            elif item == "WitchHat":
-                grab_product(-2.5, 55.5, -20, 12) # witch hat
-            elif item == "Bowl":
-                grab_product(-8, 56.5, -19, 40) # bowl
-            else:
-                continue
-
-def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
-    arm.home()
-
-    if (gripper_angle == 40): # Bowl
-        arm.rotate_gripper(gripper_angle*1.75)
-    else:
-        arm.rotate_gripper(gripper_angle)
-
-    arm.rotate_base(base_angle)
-    arm.rotate_elbow(elbow_angle)
-    arm.rotate_shoulder(shoulder_angle)
-    arm.rotate_gripper(-150)
-
-    if (gripper_angle == 40): # Bowl
-        sleep(1)
-        arm.rotate_gripper(-10)
-    else:
-        arm.rotate_gripper(-3.5)
-
-    arm.rotate_shoulder(-shoulder_angle)
-    arm.rotate_elbow(-elbow_angle)
-
-    arm.rotate_base(-90 - base_angle)
-    arm.rotate_elbow(30)
-    arm.rotate_shoulder(10)
-    arm.rotate_gripper(gripper_angle)
-
-    sleep(1)
-    arm.rotate_gripper(-150)
-
-    return
-
-def lookup_products(products): #Converts products string into a 2D list with name and prices
-    """
-    Returns: list
-    """
-
-    file = open("products.csv", "r")
-    products_list = [] #List
-    output = []
-
-    for line in file:
-        object = line.strip().split(",") #Splits the line into [product, price]
-        name = object[0] #Takes name
-        price = float(object[1]) #Takes price
-        products_list.append([name, price]) #Add the name and price as a list into a 2D list
-    file.close()
-
-    scanned_input = products.strip().split() #Takes the string and splits into a list of items
-    for product in (scanned_input): #loop of all items in scanned_input
-        found = False
-        for item in products_list: #loop of all items in products_list(database)
-            if product == item[0]:
-                output.append(item) #Adds the list[product, price] into another 2D list
-                found = True
-                break
-        if not found:
-            print(f"Product {product} is not found!\n")
-    return output
-
 
 # Need to create users.csv and orders.csv before running
-
+##TESTING AREA
 #main()
 u = lookup_products("Sponge Bottle Rook")
 print(u)
