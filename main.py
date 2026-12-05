@@ -239,7 +239,7 @@ def pack_products(product_list: list[tuple]):
                 grab_product(20, 54, -24.5, 28) # bottle
             elif item == "Rook":
                 grab_product(14, 53, -20, 25) # rook
-            elif item == "Dice":
+            elif item == "D12":
                 grab_product(8.5, 55, -18, 30) # dice
             elif item == "WitchHat":
                 grab_product(-2.5, 55.5, -20, 12) # witch hat
