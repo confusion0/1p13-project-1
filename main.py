@@ -84,30 +84,41 @@ def scan_barcode():
 
 def lookup_products(products): #Converts products string into a 2D list with name and prices
     """
-    Returns: list
+    Returns: list[list]
     """
 
     file = open("products.csv", "r")
     products_list = [] #List
     output = []
 
-    for line in file:
-        object = line.strip().split(",") #Splits the line into [product, price]
-        name = object[0] #Takes name
-        price = float(object[1]) #Takes price
-        products_list.append([name, price]) #Add the name and price as a list into a 2D list
-    file.close()
+    try:
+        with open("products.csv", "r") as file:
+            for line in file:
+                object = line.strip().split(",") #Splits the line into [product, price]
+                name = object[0] #Takes name
+                price = float(object[1]) #Takes price
+                
+                products_list.append([name, price]) #Add the name and price as a list into a 2D list
+    except FileNotFoundError:
+        print("Unable to locate products.csv")
+    except IndexError:
+        print("Invalid formatting of products.csv")
 
     scanned_input = products.strip().split() #Takes the string and splits into a list of items
-    for product in (scanned_input): #loop of all items in scanned_input
+
+    for product in scanned_input: #loop of all items in scanned_input
         found = False
+
         for item in products_list: #loop of all items in products_list(database)
             if product == item[0]:
                 output.append(item) #Adds the list[product, price] into another 2D list
                 found = True
+
                 break
+            
         if not found:
             print(f"Product {product} is not found!\n")
+
     return output
 
 def pack_products(product_list):
@@ -116,6 +127,7 @@ def pack_products(product_list):
         
         #Q-arm movement indicator
         arm.set_led_colour([1,1,0]) #Yellow, to indicate it is ready to move
+
         #Q-arm commands using a helper function to pick up objects
         if item == "Sponge":
             grab_product(27, 58, -25, 25) # Sponge
@@ -131,6 +143,7 @@ def pack_products(product_list):
             grab_product(-8, 56.5, -19, 40) # Bowl
         else:
             raise ValueError(f"Unknown product({item}) detected!!")
+        
         #Status of Item
         print(f"Item:{item} is dropped in the basket.")
         
