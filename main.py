@@ -11,6 +11,76 @@ SYMBOLS = "!.@#$%^&*()_[]"
 # GRIPPER_IMPLEMENTATION = 1
 # arm = QArmInterface(GRIPPER_IMPLEMENTATION)
 # scan_barcode = BarcodeScanner.scan_barcode
+def sign_up():
+
+    existing_userids = []
+    users_file = open(USERS_FILE, "r")
+    for line in users_file:
+        existing_userids.append(line.split(",")[0])
+    users_file.close()
+
+    userid = input("Input new userid: ")
+    while userid in existing_userids:
+        print("Error: that userid is already taken.")
+        userid = input("Input new userid: ")
+
+    valid = False
+    while not valid:
+        password = input("Input new password: ")
+        has_upper = False
+        has_lower = False
+        has_digit = False
+        has_symbol = False
+        for character in password:
+            if character.isupper():
+                has_upper = True
+            if character.islower():
+                has_lower = True
+            if character.isdigit():
+                has_digit = True
+            if character in SYMBOLS:
+                has_symbol = True
+
+        if len(password) >= 6 and has_upper and has_lower and has_digit and has_symbol:
+            valid = True
+        else:
+            print("Error: password must be at least 6 characters and have an uppercase letter, a lowercase letter, a digit, and a symbol from " + SYMBOLS)
+
+    hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    users_file = open(USERS_FILE, "a")
+    users_file.write(userid + "," + hash + "\n")
+    users_file.close()
+
+    print("Success! Your account has been created.")
+
+def authenticate():
+
+
+    has_account = input("Do you have an account? (yes/no): ")
+    if has_account != "yes":
+        sign_up()
+
+    while True:
+        userid = input("Enter your userid: ")
+        password = input("Enter your password: ")
+
+
+        users_file = open(USERS_FILE, "r")
+        for line in users_file:
+            parts = line.strip().split(",")
+            if parts[0] == userid and bcrypt.checkpw(password.encode('utf-8'), parts[1].encode('utf-8')):
+                users_file.close()
+                print("Login successful!")
+                return userid
+        users_file.close()
+
+        print("Error: incorrect userid or password. Please try again.")
+
+def scan_barcode():
+    barcode_input = input("Please Scan the Desired Item/Items!")
+    item_list = barcode_input.strip().split()
+    if ("and" in item_list):
+        item_list.remove("and")
 
 def complete_order(userid, product_list):
 
@@ -142,91 +212,6 @@ def main():
 
     customer_summary(userid)
 
-def sign_up():
-
-    existing_userids = []
-    users_file = open(USERS_FILE, "r")
-    for line in users_file:
-        existing_userids.append(line.split(",")[0])
-    users_file.close()
-
-    userid = input("Input new userid: ")
-    while userid in existing_userids:
-        print("Error: that userid is already taken.")
-        userid = input("Input new userid: ")
-
-    valid = False
-    while not valid:
-        password = input("Input new password: ")
-        has_upper = False
-        has_lower = False
-        has_digit = False
-        has_symbol = False
-        for character in password:
-            if character.isupper():
-                has_upper = True
-            if character.islower():
-                has_lower = True
-            if character.isdigit():
-                has_digit = True
-            if character in SYMBOLS:
-                has_symbol = True
-
-        if len(password) >= 6 and has_upper and has_lower and has_digit and has_symbol:
-            valid = True
-        else:
-            print("Error: password must be at least 6 characters and have an uppercase letter, a lowercase letter, a digit, and a symbol from " + SYMBOLS)
-
-    hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    users_file = open(USERS_FILE, "a")
-    users_file.write(userid + "," + hash + "\n")
-    users_file.close()
-
-    print("Success! Your account has been created.")
-
-def authenticate():
-
-
-    has_account = input("Do you have an account? (yes/no): ")
-    if has_account != "yes":
-        sign_up()
-
-    while True:
-        userid = input("Enter your userid: ")
-        password = input("Enter your password: ")
-
-
-        users_file = open(USERS_FILE, "r")
-        for line in users_file:
-            parts = line.strip().split(",")
-            if parts[0] == userid and bcrypt.checkpw(password.encode('utf-8'), parts[1].encode('utf-8')):
-                users_file.close()
-                print("Login successful!")
-                return userid
-        users_file.close()
-
-        print("Error: incorrect userid or password. Please try again.")
-
-def lookup_products(products):
-    file = open("products.csv")
-    products_list = {}
-    output = []
-
-    for line in file:
-        name = line.strip().split(",")[0]
-        price = line.strip().split(",")[1]
-
-        products_list[name] = price
-
-    file.close()
-
-    for product in products.split(","):
-        if product not in products_list:
-            print(f"Product {product} not found.")
-        else:
-            output.append([product, products_list[product]])
-
-    return output
 
 def pack_products(product_list: list[tuple]):
     for order in product_list:
@@ -280,33 +265,38 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
 
     return
 
-def lookup_products(products: str) -> list[tuple]:
+def lookup_products(products): #Converts products string into a 2D list with name and prices
     """
-    Returns: list[tuple(str, int)]
+    Returns: list
     """
 
-    file = open("products.csv")
-    products_list = {}
+    file = open("products.csv", "r")
+    products_list = [] #List
     output = []
 
     for line in file:
-        name = line.strip().split(",")[0]
-        price = line.strip().split(",")[1]
-
-        products_list[name] = price
-
+        object = line.strip().split(",") #Splits the line into [product, price]
+        name = object[0] #Takes name
+        price = float(object[1]) #Takes price
+        products_list.append([name, price]) #Add the name and price as a list into a 2D list
     file.close()
 
-    for product in products.strip().split(" "):
-        if product not in products_list:
-            print(f"Product {product} not found.")
-        else:
-            output.append((product, products_list[product]))
-
+    scanned_input = products.strip().split() #Takes the string and splits into a list of items
+    for product in (scanned_input): #loop of all items in scanned_input
+        found = False
+        for item in products_list: #loop of all items in products_list(database)
+            if product == item[0]:
+                output.append(item) #Adds the list[product, price] into another 2D list
+                found = True
+                break
+        if not found:
+            print(f"Product {product} is not found!\n")
     return output
+
 
 # Need to create users.csv and orders.csv before running
 
-main()
-
+#main()
+u = lookup_products("Sponge Bottle Rook")
+print(u)
 # arm.end_arm_connection()
