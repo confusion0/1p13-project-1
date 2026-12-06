@@ -96,7 +96,6 @@ def lookup_products(products):
     Returns: list[list]
     """
 
-    file = open("products.csv", "r")
     products_list = []
     output = []
 
@@ -104,32 +103,38 @@ def lookup_products(products):
         with open("products.csv", "r") as file:
             for line in file:
                 object = line.strip().split(",")
-                name = object[0]
-                price = float(object[1])
-                
-                products_list.append([name, price]) # Add the name and price as a list into a 2D list
 
-    except FileNotFoundError:
+                if (len(object) != 2): #Handles if products.csv has more than 2 data sets in a line
+                    print("INVALID FORMAT DETECTED in products.csv")
+                    return []
+
+                name = object[0]
+
+                try:
+                    price = float(object[1])
+                except ValueError: #Handles if 2nd data is not a number scenario
+                    print("INVALID Price Formatting in products.csv")
+                    return []
+
+                products_list.append([name, price])
+    except FileNotFoundError: #Handles if products.csv doesn't exist
         print("Unable to locate products.csv")
-    except IndexError:
-        print("Invalid formatting of products.csv")
+        return []
 
     scanned_input = products.strip().split() # Takes the string and splits into a list of items
 
     for product in scanned_input: # loop of all items in scanned_input
         found = False
-
         for item in products_list: # loop of all items in products_list(database)
             if product == item[0]:
                 output.append(item) # Adds the list[product, price] into another 2D list
-                found = True
-
+                found = True 
                 break
-            
         if not found:
             print(f"Product {product} is not found!\n")
 
     return output
+
 
 def pack_products(product_list):
     """
