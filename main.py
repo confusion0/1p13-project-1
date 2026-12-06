@@ -264,10 +264,11 @@ def complete_order(userid, product_list):
     file = open("orders.csv", "r")
 
     for line in file:
-        if line.strip() != "":
+        line_list = line.strip().split(",")
+        if line_list[0] == userid:
             order_count += 1
-    file.close()
 
+    file.close()
 
     # Save new order
     file = open("orders.csv", "a")
@@ -280,13 +281,13 @@ def complete_order(userid, product_list):
 
 def count_products(userid):
     file=open("orders.csv")
-    stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl","Labubu"]
-    count=[0,0,0,0,0,0,0]
+    stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl"]
+    count=[0,0,0,0,0,0]
     for line in file:
         line_list=line.split(",")
         if line_list[0]==userid:
             for i in range(2,len(line_list)):
-                for k in range(len(stock)):
+                for k in range(len(stock)): 
                     if stock[k]==line_list[i]:
                         count[k]+=1
     file.close()
