@@ -13,6 +13,7 @@ SYMBOLS = "!.@#$%^&*()_[]"
 # scan_barcode = BarcodeScanner.scan_barcode
 def sign_up():
 
+    # Creating a list to put all the old accounts and then the new one that will be added after the signup
     existing_userids = []
     users_file = open(USERS_FILE, "r")
     for line in users_file:
@@ -20,10 +21,12 @@ def sign_up():
     users_file.close()
 
     userid = input("Input new userid: ")
+    #Keep checking whether the userid is already taken or not
     while userid in existing_userids:
         print("Error: that userid is already taken.")
         userid = input("Input new userid: ")
-
+    
+    #Check for valid password
     valid = False
     while not valid:
         password = input("Input new password: ")
@@ -46,6 +49,7 @@ def sign_up():
         else:
             print("Error: password must be at least 6 characters and have an uppercase letter, a lowercase letter, a digit, and a symbol from " + SYMBOLS)
 
+    #Hash is to protect the passwords of the people to ensure security; for example, if someone hacks into the file, it will just display a random set of words and numbers put together instead of the actual password
     hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     users_file = open(USERS_FILE, "a")
     users_file.write(userid + "," + hash + "\n")
@@ -55,7 +59,7 @@ def sign_up():
 
 def authenticate():
 
-
+    #Do they already have an account? If yes, continue; if no, lead them to the sign_up function
     has_account = input("Do you have an account? (yes/no): ")
     if has_account != "yes":
         sign_up()
@@ -64,7 +68,7 @@ def authenticate():
         userid = input("Enter your userid: ")
         password = input("Enter your password: ")
 
-
+    #Opens the file and checks for their username and password and whether to see if its truly them
         users_file = open(USERS_FILE, "r")
         for line in users_file:
             parts = line.strip().split(",")
@@ -73,7 +77,7 @@ def authenticate():
                 print("Login successful!")
                 return userid
         users_file.close()
-
+    #Otherwise displays error message of wrong username or password
         print("Error: incorrect userid or password. Please try again.")
 
 def scan_barcode():
