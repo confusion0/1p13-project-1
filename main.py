@@ -86,36 +86,42 @@ def scan_barcode():
     if ("and" in item_list):
         item_list.remove("and")
 
-def lookup_products(products): #Converts products string into a 2D list with name and prices
+def lookup_products(products):
     """
+    Converts products string into a 2D list with name and prices
+
+    Parameters:
+    - products: str
+    
     Returns: list[list]
     """
 
     file = open("products.csv", "r")
-    products_list = [] #List
+    products_list = []
     output = []
 
     try:
         with open("products.csv", "r") as file:
             for line in file:
-                object = line.strip().split(",") #Splits the line into [product, price]
-                name = object[0] #Takes name
-                price = float(object[1]) #Takes price
+                object = line.strip().split(",")
+                name = object[0]
+                price = float(object[1])
                 
-                products_list.append([name, price]) #Add the name and price as a list into a 2D list
+                products_list.append([name, price]) # Add the name and price as a list into a 2D list
+
     except FileNotFoundError:
         print("Unable to locate products.csv")
     except IndexError:
         print("Invalid formatting of products.csv")
 
-    scanned_input = products.strip().split() #Takes the string and splits into a list of items
+    scanned_input = products.strip().split() # Takes the string and splits into a list of items
 
-    for product in scanned_input: #loop of all items in scanned_input
+    for product in scanned_input: # loop of all items in scanned_input
         found = False
 
-        for item in products_list: #loop of all items in products_list(database)
+        for item in products_list: # loop of all items in products_list(database)
             if product == item[0]:
-                output.append(item) #Adds the list[product, price] into another 2D list
+                output.append(item) # Adds the list[product, price] into another 2D list
                 found = True
 
                 break
@@ -126,8 +132,17 @@ def lookup_products(products): #Converts products string into a 2D list with nam
     return output
 
 def pack_products(product_list):
-    for order in product_list: #loop in 2D list for each sub list
-        item = order[0] #Takes only the name to cross reference
+    """
+    Initiates the Q arm movements to grab the products in the orders
+
+    Parameters:
+    - products_list: list[list]
+
+    Returns: None
+    """
+
+    for order in product_list: # Loop in 2D list for each sub list
+        item = order[0]
         
         #Q-arm movement indicator
         arm.set_led_colour([1,1,0]) #Yellow, to indicate it is ready to move
@@ -156,6 +171,14 @@ def pack_products(product_list):
 def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     """
     Helper function with coordinate system processing
+
+    Parameters:
+    - base_angle: int
+    - shoulder_angle: int
+    - elbow_angle: int
+    - gripper_angle: int
+
+    Returns: None
     """
     #Origin
     arm.home()
@@ -166,15 +189,16 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     else:
         arm.rotate_gripper(gripper_angle)
     
-    arm.set_led_colour([1, 0, 0]) #Indicating the arm is moving (Red) [red,green,blue]
-    #Picking object up process
-    arm.rotate_base(base_angle) #Base Motor Command
-    arm.rotate_elbow(elbow_angle) #Elbow Motor Command
-    arm.rotate_shoulder(shoulder_angle) #Shoulder Motor Command
-    arm.rotate_gripper(-150) #Closing claw to MAX
+    arm.set_led_colour([1, 0, 0]) # Indicating the arm is moving (Red) [red,green,blue]
 
-    #Locking process
-    if (gripper_angle == 40): #Locking bowl special case
+    #Picking object up process
+    arm.rotate_base(base_angle) # Base Motor Command
+    arm.rotate_elbow(elbow_angle) # Elbow Motor Command
+    arm.rotate_shoulder(shoulder_angle) # Shoulder Motor Command
+    arm.rotate_gripper(-150) # Closing claw to MAX
+
+    # Locking process
+    if (gripper_angle == 40): # Locking bowl special case
         sleep(1)
         arm.rotate_gripper(-10)
     else:
@@ -192,8 +216,10 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
 
     #Resetting the claw to a standard point
     sleep(1)
+
     arm.rotate_gripper(-150)
     arm.set_led_colour([1, 0.3, 0]) #Indicating the arm is done and awaiting (Orange) [red,green,blue]
+
     return
 
 def complete_order(userid, product_list):
