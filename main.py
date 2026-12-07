@@ -1,5 +1,6 @@
 import random
 import bcrypt
+import turtle
 import sys
 from time import sleep
 
@@ -57,6 +58,7 @@ def sign_up():
 
     print("Success! Your account has been created.")
 
+
 def authenticate():
 
     #Do they already have an account? If yes, continue; if no, lead them to the sign_up function
@@ -80,11 +82,13 @@ def authenticate():
     #Otherwise displays error message of wrong username or password
         print("Error: incorrect userid or password. Please try again.")
 
+
 def scan_barcode():
     barcode_input = input("Please Scan the Desired Item/Items!")
     item_list = barcode_input.strip().split()
     if ("and" in item_list):
         item_list.remove("and")
+
 
 def lookup_products(products):
     """
@@ -173,6 +177,7 @@ def pack_products(product_list):
         
     arm.set_led_colour([0, 1, 0]) #Q-arm is done and will be at rest (Green)     
 
+
 def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     """
     Helper function with coordinate system processing
@@ -224,60 +229,130 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
 
     arm.rotate_gripper(-150)
     arm.set_led_colour([1, 0.3, 0]) #Indicating the arm is done and awaiting (Orange) [red,green,blue]
-
     return
 
-def complete_order(userid, product_list):
 
-    discount = random.randint(5,50)/100
+# Helper function to write text
+def write_text(message, x, y, align="left", size=12, colour="black", bold=False):
+    pen.goto(x, y)
+    pen.color(colour)
+    if bold:
+        style = "bold"
+    else:
+        style = "normal"
+    pen.write(message, align=align, font=("Arial", size, style))
+
+# Helper function to draw lines
+def draw_line(y, colour="black"):
+    pen.goto(-250, y)
+    pen.color(colour)
+    pen.pendown()
+    pen.goto(250, y)
+    pen.penup()
+
+
+def complete_order(userid, product_list):
+    TAX = 0.13
+
+    discount = (random.randint(5,50))/100
     sub_total = 0
-    total_output = ""
     product_quantity = len(product_list)
 
-    print("\n========================================")
-    print("              WAREHOUSE RECEIPT")
-    print("========================================")
-
-
-    for i in range(product_quantity):
-        item_name = str(product_list[i][0])
-        total_output += item_name + ","
-        item_cost = float(product_list[i][1])
-        sub_total += item_cost
-        print(f"{i+1}.) {item_name} ${item_cost:.2f}")
-
-    tax = 0.13
-    total_tax = tax * sub_total
+    # Calculate subtotal
+    for item in product_list:
+        sub_total += float(item[1])
     current_discount = sub_total * discount
-    total = sub_total + total_tax - current_discount
+    sub_total_discounted = sub_total - current_discount
+    total_tax = TAX * sub_total_discounted
+    total = sub_total_discounted + total_tax
 
-    print("----------------------------------------")
-    print(f"{'Subtotal'} ${sub_total:.2f}")
-    print(f"{'Tax (13%)'} ${total_tax:.2f}")
-    print(f"{'Discount (' + str(int(discount*100)) + '%)'} -${current_discount:.2f}")
-    print("----------------------------------------")
-    print(f"{'TOTAL'} ${total:.2f}")
-    print("========================================")
+    # Save new order
+    file = open("orders.csv", "a")
+    total_output = []
+    for item in product_list:
+        total_output.append(str(item[0]))
+    total_output = ",".join(total_output)
+    file.write(f"{userid},{total:.2f},{total_output}\n")
+    file.close()
 
-    # Count previous orders
+    # Count previous orders for this customer
     order_count = 0
     file = open("orders.csv", "r")
-
     for line in file:
         line_list = line.strip().split(",")
         if line_list[0] == userid:
             order_count += 1
-
     file.close()
 
-    # Save new order
-    file = open("orders.csv", "a")
-    file.write(f"{userid},{total:.2f},{total_output}\n")
-    file.close()
-    order_count += 1
-    print(f"\nThank you for your purchase!")
-    print(f"You have placed {order_count} orders so far.")
-    print("========================================")
+    # Turtle receipt setup
+    screen = turtle.Screen()
+    screen.title("Warehouse Order Receipt")
+    screen.setup(width=1.0, height=1.0)
+    screen.bgcolor("white")
+    pen = turtle.Turtle()
+    pen.speed(0)
+    pen.hideturtle()
+    pen.penup()
+
+    height = screen.window_height() #Screen height value
+    top = height/2 - 50 #Starting point
+
+    # Receipt heading
+    draw_line(top+30, "black")
+    write_text("WAREHOUSE", 0, top-15, "center", 25, "black", True)
+    write_text("ORDER RECEIPT", 0, top-40, "center", 15, "black", True)
+    draw_line(top-50, "black")
+    write_text("Customer ID:", -250, top-85, "left", colour="black", bold=True)
+    write_text(f"{userid}", -145, top-85, "left", colour="red", bold=True)
+    write_text("Thank you for shopping with us!", 250, top-85,"right", colour="green", bold=True)
+    draw_line(top-100)
+
+    # Product heading
+    write_text("PRODUCT", -250, top-135, size=14, bold=True)
+    write_text("PRICE", 250, top-135, "right", 14, "black", True)
+    draw_line(top-150)
+
+    # Display products
+    current_y = top-185
+    for i in range(product_quantity):
+        item_name = str(product_list[i][0])
+        item_cost = float(product_list[i][1])
+        write_text(f"{i+1}.)  {item_name}", -250, current_y, size=12)
+        write_text(f"${item_cost:.2f}", 250, current_y, "right", 12)
+        current_y -= 25
+
+    # Receipt calculations
+    current_y = current_y - (product_quantity)+15
+    draw_line(current_y)
+
+    current_y -= 30
+    write_text("Subtotal:", -250, current_y, size=12)
+    write_text(f"${sub_total:.2f}", 250, current_y, "right", 12)
+
+    current_y -= 30
+    write_text("Tax (13%):", -250, current_y, size=12)
+    write_text(f"${total_tax:.2f}", 250, current_y,"right", 12)
+
+    current_y -= 30
+    write_text(f"Discount ({int(discount*100)}%):",-250, current_y, size=12)
+    write_text(f"-${current_discount:.2f}", 250, current_y, "right", 12, "green")
+
+    # TOTAL
+    current_y -= 10
+    draw_line(current_y)
+    current_y -= 40
+    write_text("TOTAL:", -250, current_y, size=14, bold=True)
+    write_text(f"${total:.2f}", 250, current_y,"right", 14, "red", True)
+    current_y -= 20
+    draw_line(current_y)
+
+    # Summary
+    current_y -= 30
+    write_text("Thank you for purchasing from us!", 0, current_y, "center", 14, "green", True)
+    current_y -= 30
+    write_text(f"You have placed {order_count} orders so far.", 0, current_y, "center", 12, bold=True)
+    screen.exitonclick()
+
 
 def count_products(userid):
     file=open("orders.csv")
