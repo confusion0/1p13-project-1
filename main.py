@@ -7,6 +7,11 @@ from time import sleep
 USERS_FILE = "users.csv"
 SYMBOLS = "!.@#$%^&*()_[]"
 
+pen = turtle.Turtle()
+pen.speed(0)
+pen.hideturtle()
+pen.penup()
+
 # from Common.qarm_interface_wrapper import *
 #change
 # GRIPPER_IMPLEMENTATION = 1
@@ -64,7 +69,7 @@ def authenticate():
     #Do they already have an account? If yes, continue; if no, lead them to the sign_up function
     has_account = input("Do you have an account? (yes/no): ")
     if has_account != "yes":
-        sign_up()
+        sign_up() 
 
     while True:
         userid = input("Enter your userid: ")
@@ -368,6 +373,7 @@ def count_products(userid):
     file.close()
     return count
 
+
 def customer_summary(userid):
     file=open("orders.csv")
     total_order=0
@@ -380,6 +386,7 @@ def customer_summary(userid):
     count=count_products(userid)
     # receipt_print(userid,count,total_order,total_spent)
     file.close()
+
 
 def main():
     print("Welcome to the Warehouse Control System!")
