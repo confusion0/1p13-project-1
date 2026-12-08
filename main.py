@@ -130,8 +130,8 @@ def lookup_products(products: str) ->  list[list]:
     Returns: list[list]
     """
 
-    products_list: list[list] = []
-    output: list[list] = []
+    products_list = []
+    output = []
 
     try:
         with open("products.csv", "r") as file:
@@ -284,7 +284,7 @@ def draw_line(y, colour="black"):
     pen.penup()
 
 
-def complete_order(userid, product_list: list[list]):
+def complete_order(userid, product_list):
     TAX = 0.13
 
     discount = (random.randint(5,50))/100
@@ -582,12 +582,19 @@ def main():
             print("Invalid Input, Please only input 1 or 2")
 
     while status:
-        user_scan = input("Do you wish to start scanning? \nEnter Y or N Only!")
-        user_scan = user_scan.strip().lower()
+        user_scan = ""
+
+        while True:
+            user_scan = input("Do you wish to start scanning? \nEnter Y or N Only!")
+            user_scan = user_scan.strip().lower()
+            if user_scan != "y" and user_scan != "n":
+                print("\nInvalid input, please try again.")
+            else:
+                break
         
         if (user_scan=="y"):
             scanner = True
-            item_list: list[list] = []
+            item_list = []
 
             # while scanner:
             #     barcode = scan_barcode()
