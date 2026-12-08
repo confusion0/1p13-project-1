@@ -518,6 +518,7 @@ def customer_summary(userid):
     count = count_products(userid)
     receipt_print(userid, count, total_order, total_spent)
 
+
 def receipt_print(userid, count, total_order, total_spent):
     pen.clear()
     pen.penup()
