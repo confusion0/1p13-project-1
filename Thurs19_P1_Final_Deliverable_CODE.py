@@ -101,7 +101,8 @@ def sign_up():
 
 def authenticate():
     """This Function is to authenticate the user. It will ask for a userid and password and then 
-    check if the userid and password match the ones in the users.csv file. If they do, it will return the userid. If they don't, it will return None.
+    check if the userid and password match the ones in the users.csv file. If they do, it will return the userid. 
+    If they don't, it will return None.
     Parameters: None
     Returns: userid
     Outputs: None"""
@@ -116,7 +117,6 @@ def authenticate():
     while True:
         userid = input("Enter your userid: ")
         password = input("Enter your password: ")
-
     #Opens the file and checks for their username and password and whether to see if its truly them
         users_file = open(USERS_FILE, "r")
         for line in users_file:
@@ -142,28 +142,23 @@ def authenticate():
 #     return barcode_input
 
 
-def lookup_products(products: str):
+def lookup_products(products):
     """
-    Converts products string into a 2D list with name and prices
-
-    Parameters:
-    - products: str
-    
-    Outputs: None
-    Returns: list[list]
+    Converts products string into a 2D list with nameS and prices
+    Parameters: products: str
+    Outputs: Warning message when product not found
+    Returns: 2D list of products
     """
     # Name: Justin Wang
     # MacID: wang1522
-    # Student Number: 400689189
 
     products_list = []
     output = []
 
     try:
-        with open("products.csv", "r") as file:
+        with open("products.csv", "r") as file: #Open file
             for line in file:
                 object = line.strip().split(",")
-
                 if (len(object) != 2): #Handles if products.csv has more than 2 data sets in a line
                     print("INVALID FORMAT DETECTED in products.csv")
                     return []
@@ -172,47 +167,38 @@ def lookup_products(products: str):
 
                 try:
                     price = float(object[1])
-                except ValueError: #Handles if 2nd data is not a number scenario
+                except ValueError: #Handles if the 2nd data is not a number
                     print("INVALID Price Formatting in products.csv")
-
                     return []
 
-                products_list.append([name, price])
+                products_list.append([name, price]) #Appends to the list with the name and price of item
     except FileNotFoundError: #Handles if products.csv doesn't exist
         print("Unable to locate products.csv")
-
         return []
 
     scanned_input = products.strip().split() # Takes the string and splits into a list of items
 
     for product in scanned_input: # loop of all items in scanned_input
         found = False
-        
         for item in products_list: # loop of all items in products_list(database)
             if product == item[0]:
                 output.append(item) # Adds the list[product, price] into another 2D list
                 found = True 
-
                 break
-        if not found:
+        if not found: #Handles items not recognized by the database (labubu)
             print(f"Product {product} is not found!\n")
-
     return output
 
 
-def pack_products(product_list): # Justin
+def pack_products(product_list):
     """
-    Initiates the Q arm movements to grab the products in the orders
-
-    Parameters:
-    - products_list: list[list]
-
-    Outputs: None
+    Initiates the Q arm movements to grab the products in the orders and to drop it in the loading zone
+    Parameters: products_list: 2D list
+    Outputs: Q-Arm motor commands and Printed messages confirming each product packed
     Returns: None
     """
     # Name: Justin Wang
     # MacID: wang1522
-    # Student Number: 400689189
 
     for item in product_list: # Loop in 2D list for each sub list
         name = item[0]
@@ -244,20 +230,17 @@ def pack_products(product_list): # Justin
 
 def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     """
-    Helper function with coordinate system processing
-
+    Helper function with coordinate system processing for pack_products function
     Parameters:
     - base_angle: int
     - shoulder_angle: int
     - elbow_angle: int
     - gripper_angle: int
-    
     Outputs: None
     Returns: None
     """
     # Name: Justin Wang
     # MacID: wang1522
-    # Student Number: 400689189
     
     #Origin
     arm.home()
@@ -303,8 +286,21 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
 
 def write_text(message, x, y, align="left", size=12, colour="black", bold=False):
     """
-
+    Helper function for complete_order function to print messages
+    Parameters:
+    - message: str
+    - x: int
+    - y: int
+    - align: str - (left, middle, right), default = 'left'
+    - size: int, default = 12
+    - colour: str (color options available online), deafult="black"
+    - bold: bool, default=False
+    Outputs: Text in turtle graphics
+    Returns: None
     """
+    # Name: Manav Shylesh
+    # MacID: shyleshm
+    
     pen.goto(x, y)
     pen.color(colour)
     if bold:
@@ -317,15 +313,14 @@ def write_text(message, x, y, align="left", size=12, colour="black", bold=False)
 def draw_line(y, colour="black"):
     """
     Draws a line on the turtle screen at a specified y level and with a specified colour.
-
     Parameters:
     - y: int, the specified y-level
-    - colour: str, the specified colour
-    
-    Outputs: None
+    - colour: str (color options available online), deafult="black"
+    Outputs: Line in turtle graphics
     Returns: None
     """
-    
+    # Name: Manav Shylesh
+    # MacID: shyleshm
     pen.goto(-250, y)
     pen.color(colour)
     pen.pendown()
@@ -335,19 +330,17 @@ def draw_line(y, colour="black"):
 
 def complete_order(userid, product_list):
     """
-    Draws a receipt with the items and costs for the current order made by the customer.
-    
+    Calculates the total cost with random discount and tax and prints a formal reciept in turtle graphics. 
+    updates orders.csv with new items, total cost and userID. Counts previous orders of the user so far.
     Parameters:
-    - userid: int, the id of the user
+    - userid: str
     - product_list: list[list], the name and price of each product ordered by the customer
-
-    Outputs: Turtle graphic interface
-    
+    Outputs: Formal orders summar in turtle graphics
     Returns: None
     """
     TAX = 0.13
 
-    discount = (random.randint(5,50))/100
+    discount = (random.randint(5,50))/100 #Random discount
     sub_total = 0
     product_quantity = len(product_list)
 
@@ -355,6 +348,7 @@ def complete_order(userid, product_list):
     for item in product_list:
         sub_total += float(item[1])
 
+    # Calculates total
     current_discount = sub_total * discount
     sub_total_discounted = sub_total - current_discount
     total_tax = TAX * sub_total_discounted
@@ -365,8 +359,8 @@ def complete_order(userid, product_list):
     total_output = []
     for item in product_list:
         total_output.append(str(item[0]))
-    total_output = ",".join(total_output)
-    file.write(f"{userid},{total:.2f},{total_output}\n")
+    total_output = ",".join(total_output) #Makes one string of item names
+    file.write(f"{userid},{total:.2f},{total_output}\n") #Adds to orders.csv
     file.close()
 
     # Count previous orders for this customer
@@ -446,17 +440,15 @@ def complete_order(userid, product_list):
 
 
 def count_products(userid):
-    """Counts how many of each product a user has ordered, using orders.csv.
-    Parameters: userid (string)
+    """Helper function that counts how many of each product a user has ordered, using orders.csv.
+    Parameters: userid:str
     Returns: count(integer list):the number of each product ordered, in the same order as the stock list
     Outputs: None"""
-    #opens the file and preps the lists
     #NAME:Juchan Kim
     #MacID:kim1167
-    #Student Number:400699694
-    file=open("orders.csv")
-    stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl"]
-    count=[0,0,0,0,0,0]
+    file=open("orders.csv") #Opens orders.csv
+    stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl"] #Stock item list
+    count=[0,0,0,0,0,0] #Counter list
     #The repeating list gets the file splits it into a list, which is then checked repeatedly against the products then gets added to the count
     for line in file:
         line_list=line.strip().split(",")
@@ -471,12 +463,17 @@ def count_products(userid):
 
 
 def receipt_print(userid,count,total_order,total_spent):
-    """This Function prints out a winter themed receipt, giving information about the user, stating its userid, amount of orders, amount spent, and the amount of each object ordered across all orders"""
+    """Helper Function that prints out a winter themed receipt, giving information about the user, stating its userid, 
+    amount of orders, amount spent and the amount of each object ordered across all orders
+    Parameters: 
+    - userid: str
+    - count: 2D list
+    - total_order: int
+    - total_spent: float
+    Outputs: Printed order history summary in turtle graphics
+    Returns: None"""
     #NAME:Juchan Kim
     #MacID:kim1167
-    #Student Number:400699694
-    # Set up Turtle screen
-    import turtle
     pen.clear()
     pen.penup()
     screen = turtle.Screen()
@@ -554,41 +551,41 @@ def customer_summary(userid):
     """This function calculates the total number of orders and total amount spent by a specific user. It reads from the "orders.csv" file, counts the orders associated with the given userid, and sums up the total amount spent. It then calls the count_products function to get the quantity of each product ordered by the user and finally calls receipt_print to display a summary receipt.
     Parameters:
     - userid: str, the unique identifier of the user whose order summary is to be calculated
-    Returns: None
-    Outputs: None, but displays a summary receipt using the turtle graphics library."""
+    Outputs: Displays a summary receipt using the turtle graphics library.
+    Returns: None"""
     #NAME:Juchan Kim
     #MacID:kim1167
-    #Student Number:400699694
     file = open("orders.csv", "r")
     total_order = 0
     total_spent = 0
 
-    for line in file:
+    for line in file: #Counts the amount of orders and how much is spent overall in orders.csv
         line_list = line.strip().split(",")
         if line_list[0] == userid:
             total_order += 1
             total_spent += float(line_list[1])
     file.close()
 
-    count = count_products(userid)
-    receipt_print(userid, count, total_order, total_spent)
+    count = count_products(userid) #Counts how many items were purchased using helper function
+    receipt_print(userid, count, total_order, total_spent) #Prints reciept
 
 
 def main():
-    """Runs the Warehouse Control System. The user signs up or logs in, scans items into one or more orders, and then sees a summary of their orders.
+    """Runs the Warehouse Control System. The user signs up or logs in, scans items into one or more orders 
+    and then sees a summary of their order and the summary of all their orders placed so far.
     Parameters: None
     Returns: None
-    Outputs: Prompts and messages in the console, the complete order and the customer summary receipt made on turtle graphics"""
+    Outputs: Prompts and messages in the console, Q-Arm actions, the complete order and the customer summary receipt made on turtle graphics"""
 
     print("Welcome to the Warehouse Control System!")
     userid = None
     status = False #Changes to true once user logs in successfully
 
-    #Login Loop, keeps asking until status is True
+    #Forced login Loop, keeps asking until status is True
     while not status:
         try:
             user_choice = int(input("Do you wish to sign up or login?\n1. Sign up\n2. Login\n"))
-            if user_choice == 1:
+            if user_choice == 1: #Signs up
                 sign_up()
             elif user_choice == 2:
                 userid = authenticate() #Returns the user ID if its legal
@@ -598,7 +595,7 @@ def main():
                     print("Login Authentication Failed!")
             else:
                 print("Invalid Input, Please only input 1 or 2")
-        except ValueError:
+        except ValueError: #Handles any input that is beyond the parameters requested like "hello"
             print("Invalid Input, Please try again")
 
     #Order loop, each loop is one order
@@ -618,11 +615,11 @@ def main():
             scanner = True
             item_list = [] #empty list for every item scanned for this order
             
-            #loop for scanning, scans until user says N
+            #loop for scanning, scans until user says N (no)
             while scanner:
-                barcode = scan_barcode()
+                barcode = scan_barcode() #given function
 
-                product_info = lookup_products(barcode)
+                product_info = lookup_products(barcode) #Makes 2D list of items scanned
                 item_list += product_info
 
                 scan_continue = input("Do you wish to continue scanning? \nY or N Only!")
@@ -632,25 +629,24 @@ def main():
                     scanner = False
             
             if len(item_list) > 0:
-                pack_products(item_list)
-                complete_order(userid, item_list)
+                pack_products(item_list) #Q-arm movement
+                complete_order(userid, item_list) #Order summary of current order
             else:
                 print("No valid products found. Order cancelled.")
 
-            new_order = input("Do you wish to do another order? \nY or N Only!")
+            new_order = input("Do you wish to do another order? \nY or N Only!") #Start another order command
             new_order = new_order.strip().lower()
             
             if new_order == "n":
                 status = False
                 break
-
         else:
             status = False
 
-    customer_summary(userid)
-    screen.exitonclick()
+    customer_summary(userid) #Overall orders summary
+    screen.exitonclick() #Exit Turtle
 
-
+##Call Main
 main()
-
+##END Q-Arm Connection
 arm.end_arm_connection()
