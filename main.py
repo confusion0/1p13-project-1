@@ -4,13 +4,14 @@ import turtle
 import sys
 from time import sleep
 
-USERS_FILE = "users.csv"
-SYMBOLS = "!.@#$%^&*()_[]"
-
+screen = turtle.Screen()
 pen = turtle.Turtle()
 pen.speed(0)
 pen.hideturtle()
 pen.penup()
+
+USERS_FILE = "users.csv"
+SYMBOLS = "!.@#$%^&*()_[]"
 
 # from Common.qarm_interface_wrapper import *
 #change
@@ -18,10 +19,21 @@ pen.penup()
 # arm = QArmInterface(GRIPPER_IMPLEMENTATION)
 # scan_barcode = BarcodeScanner.scan_barcode
 def sign_up():
-
+    """This Function is to create a new account for the user. It will ask for a userid and password, and then check if the userid is already taken. If it is, it will ask for a new userid. It will also check if the password is valid, and if it is not, it will ask for a new password. Once the userid and password are valid, it will hash the password and save the userid and hashed password to the users.csv file.
+    Parameters: None
+    Returns: None
+    Outputs: None"""
+    
     # Creating a list to put all the old accounts and then the new one that will be added after the signup
     existing_userids = []
+
+    try:
+        open(USERS_FILE, "r")
+    except FileNotFoundError:
+        open(USERS_FILE, "x")
+
     users_file = open(USERS_FILE, "r")
+
     for line in users_file:
         existing_userids.append(line.split(",")[0])
     users_file.close()
@@ -65,6 +77,10 @@ def sign_up():
 
 
 def authenticate():
+    """This Function is to authenticate the user. It will ask for a userid and password, and then check if the userid and password match the ones in the users.csv file. If they do, it will return the userid. If they don't, it will return None.
+    Parameters: None
+    Returns: userid
+    Outputs: None"""
 
     #Do they already have an account? If yes, continue; if no, lead them to the sign_up function
     has_account = input("Do you have an account? (yes/no): ")
@@ -84,29 +100,38 @@ def authenticate():
                 print("Login successful!")
                 return userid
         users_file.close()
-    #Otherwise displays error message of wrong username or password
+        #Otherwise displays error message of wrong username or password
         print("Error: incorrect userid or password. Please try again.")
 
 
 def scan_barcode():
-    barcode_input = input("Please Scan the Desired Item/Items!")
-    item_list = barcode_input.strip().split()
-    if ("and" in item_list):
-        item_list.remove("and")
+    """This Function is to scan the barcode of the item. It will ask for the user to scan the barcode, and then it will return the barcode as a string.
+    Parameters: None  
+    Returns: barcode
+    Outputs: None"""
+        
+    barcode_input = input("Please Scan the Desired Item/Items! ")
+    # item_list = barcode_input.strip().split()
+    # if ("and" in item_list):
+    #     item_list.remove("and")
+
+    return barcode_input
 
 
-def lookup_products(products):
+def lookup_products(products: str) ->  list[list]:
     """
     Converts products string into a 2D list with name and prices
 
     Parameters:
     - products: str
     
+    Outputs: None | Errors
+    
     Returns: list[list]
     """
 
-    products_list = []
-    output = []
+    products_list: list[list] = []
+    output: list[list] = []
 
     try:
         with open("products.csv", "r") as file:
@@ -123,21 +148,25 @@ def lookup_products(products):
                     price = float(object[1])
                 except ValueError: #Handles if 2nd data is not a number scenario
                     print("INVALID Price Formatting in products.csv")
+
                     return []
 
                 products_list.append([name, price])
     except FileNotFoundError: #Handles if products.csv doesn't exist
         print("Unable to locate products.csv")
+
         return []
 
     scanned_input = products.strip().split() # Takes the string and splits into a list of items
 
     for product in scanned_input: # loop of all items in scanned_input
         found = False
+        
         for item in products_list: # loop of all items in products_list(database)
             if product == item[0]:
                 output.append(item) # Adds the list[product, price] into another 2D list
                 found = True 
+
                 break
         if not found:
             print(f"Product {product} is not found!\n")
@@ -155,30 +184,30 @@ def pack_products(product_list):
     Returns: None
     """
 
-    for order in product_list: # Loop in 2D list for each sub list
-        item = order[0]
+    for item in product_list: # Loop in 2D list for each sub list
+        name = item[0]
         
         #Q-arm movement indicator
         arm.set_led_colour([1,1,0]) #Yellow, to indicate it is ready to move
 
         #Q-arm commands using a helper function to pick up objects
-        if item == "Sponge":
+        if name == "Sponge":
             grab_product(27, 58, -25, 25) # Sponge
-        elif item == "Bottle":
+        elif name == "Bottle":
             grab_product(20, 54, -24.5, 28) # Bottle
-        elif item == "Rook":
+        elif name == "Rook":
             grab_product(14, 53, -20, 25) # Rook
-        elif item == "D12":
+        elif name == "D12":
             grab_product(8.5, 55, -18, 30) # D12
-        elif item == "WitchHat":
+        elif name == "WitchHat":
             grab_product(-2.5, 55.5, -20, 12) # Witch Hat
-        elif item == "Bowl":
+        elif name == "Bowl":
             grab_product(-8, 56.5, -19, 40) # Bowl
         else:
-            raise ValueError(f"Unknown product({item}) detected!!")
+            raise ValueError(f"Unknown product({name}) detected!!")
         
         #Status of Item
-        print(f"Item:{item} is dropped in the basket.")
+        print(f"Item:{name} is dropped in the basket.")
         
     arm.set_led_colour([0, 1, 0]) #Q-arm is done and will be at rest (Green)     
 
@@ -237,7 +266,6 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     return
 
 
-# Helper function to write text
 def write_text(message, x, y, align="left", size=12, colour="black", bold=False):
     pen.goto(x, y)
     pen.color(colour)
@@ -247,7 +275,7 @@ def write_text(message, x, y, align="left", size=12, colour="black", bold=False)
         style = "normal"
     pen.write(message, align=align, font=("Arial", size, style))
 
-# Helper function to draw lines
+
 def draw_line(y, colour="black"):
     pen.goto(-250, y)
     pen.color(colour)
@@ -256,7 +284,7 @@ def draw_line(y, colour="black"):
     pen.penup()
 
 
-def complete_order(userid, product_list):
+def complete_order(userid, product_list: list[list]):
     TAX = 0.13
 
     discount = (random.randint(5,50))/100
@@ -266,6 +294,7 @@ def complete_order(userid, product_list):
     # Calculate subtotal
     for item in product_list:
         sub_total += float(item[1])
+
     current_discount = sub_total * discount
     sub_total_discounted = sub_total - current_discount
     total_tax = TAX * sub_total_discounted
@@ -294,9 +323,7 @@ def complete_order(userid, product_list):
     screen.title("Warehouse Order Receipt")
     screen.setup(width=1.0, height=1.0)
     screen.bgcolor("white")
-    pen = turtle.Turtle()
-    pen.speed(0)
-    pen.hideturtle()
+    pen.clear()
     pen.penup()
 
     height = screen.window_height() #Screen height value
@@ -356,36 +383,184 @@ def complete_order(userid, product_list):
     write_text("Thank you for purchasing from us!", 0, current_y, "center", 14, "green", True)
     current_y -= 30
     write_text(f"You have placed {order_count} orders so far.", 0, current_y, "center", 12, bold=True)
-    screen.exitonclick()
 
 
 def count_products(userid):
+    """This function is a helper function, which outputs a list called count, which includes the number of each object in the file given"""
+    #opens the file and preps the lists
     file=open("orders.csv")
     stock=["Sponge","Bottle","Rook","D12","WitchHat","Bowl"]
     count=[0,0,0,0,0,0]
+    #The repeating list gets the file splits it into a list, which is then checked repeatedly against the products then gets added to the count
     for line in file:
-        line_list=line.split(",")
+        line_list=line.strip().split(",")
         if line_list[0]==userid:
             for i in range(2,len(line_list)):
-                for k in range(len(stock)): 
+                for k in range(len(stock)):
                     if stock[k]==line_list[i]:
                         count[k]+=1
+    #outputs the list of objects counted
     file.close()
     return count
 
+# def receipt_print(userid,count,total_order,total_spent):
+#     """This Function prints out a winter themed receipt, giving information about the user, stating its userid, amount of orders, amount spent, and the amount of each object ordered across all orders"""
+#     # Set up Turtle screen
+#     import turtle
+#     screen = turtle.Screen()
+#     screen.setup(width=650, height=750)
+#     screen.title("Customer Order Receipt")
+#     t = turtle.Turtle()
+#     # Setting up Background Colour and Prepping for Writing
+#     screen.bgcolor(0,0,0.1)
+#     t.hideturtle()
+#     t.speed(0)
+#     t.penup()
+#     t.pencolor("light blue")
+#     # Title
+#     t.goto(0,350)
+#     t.write("-❄-✧-"*12,align="center",font=(25))
+#     t.goto(0,305)
+#     t.write("CUSTOMER RECEIPT",align="center",font=("Courier",25))
+#     t.goto(0,285)
+#     t.write(f"✧-userid:{userid}-✧",align="center",font=("Courier",15))
+#     t.goto(0,265)
+#     t.write("-❄-✧-"*12,align="center",font=(25))
+#     # Total Orders and Amount Spent Section
+#     t.goto(-280,225)
+#     t.write(f"✧ Number of Orders: {order_count}",font=("Courier",15))
+#     t.goto(-280,195)
+#     t.write(f"✧ Total Spent: ${total_spent:.2f}",font=("Courier",15))
+#     t.goto(0,160)
+#     t.write("-❄-✧-"*12,align="center",font=(25))
+#     t.goto(0,120)
+#     # Orders and their Counts section
+#     t.write("ORDERS",align="center",font=("Courier",19))
+#     t.goto(-280,100)
+#     t.write(f"✧ Sponge ✧",font=("Courier",15))
+#     t.goto(280,100)
+#     t.write(f"{count[0]}",font=("Courier",15))
+#     t.goto(-280,60)
+#     t.write(f"✧ Bottle ✧",font=("Courier",15))
+#     t.goto(280,60)
+#     t.write(f"{count[1]}",font=("Courier",15))
+#     t.goto(-280,20)
+#     t.write(f"✧ Rook ✧",font=("Courier",15))
+#     t.goto(280,20)
+#     t.write(f"{count[2]}",font=("Courier",15))
+#     t.goto(-280,-20)
+#     t.write(f"✧ D12 ✧",font=("Courier",15))
+#     t.goto(280,-20)
+#     t.write(f"{count[3]}",font=("Courier",15))
+#     t.goto(-280,-60)
+#     t.write(f"✧ WitchHat ✧",font=("Courier",15))
+#     t.goto(280,-60)
+#     t.write(f"{count[4]}",font=("Courier",15))
+#     t.goto(-280,-100)
+#     t.write(f"✧ Bowl ✧",font=("Courier",15))
+#     t.goto(280,-100)
+#     t.write(f"{count[5]}",font=("Courier",15))
+#     t.goto(0,-140)
+#     t.write("-❄-✧-"*12,align="center",font=(25))
+#     t.goto(0,-230)
+#     # End of the Receipt, Finishing features
+#     t.write("THANK YOU FOR A WONDERFUL YEAR",align="center",font=("Courier",25))
+#     t.setheading(0)
+#     t.fillcolor("light blue")
+#     x=-410
+#     for i in range (40):
+#         t.begin_fill()
+#         x+=30
+#         t.goto(x,-400)
+#         t.pendown()
+#         t.circle(45)
+#         t.end_fill()
+#     t.end_fill()
+#     turtle.exitonclick()
+
+# def customer_summary(userid):
+#     """the main function, calling both the receipt function and the helper counting function. this function finds out how many orders,and money totaled for the customer"""
+#     #opens the file and preps the variables for the loop
+#     file=open("orders.csv")
+#     total_order=0
+#     total_spent=0
+#     #checks whether each line is from the desired user and adjusts values accordingly
+#     for line in file:
+#         line_list=line.split(", ")
+#         if line_list[0]==userid:
+#             total_order+=1
+#             total_spent+=float(line_list[1])
+#     #calls both functions
+#     count=count_products(userid)
+#     receipt_print(userid,count,total_order,total_spent)
+#     file.close()
+
+
 
 def customer_summary(userid):
-    file=open("orders.csv")
-    total_order=0
-    total_spent=0
+    """This function calculates the total number of orders and total amount spent by a specific user. It reads from the "orders.csv" file, counts the orders associated with the given userid, and sums up the total amount spent. It then calls the count_products function to get the quantity of each product ordered by the user and finally calls receipt_print to display a summary receipt.
+    Parameters:
+    - userid: str, the unique identifier of the user whose order summary is to be calculated
+    Returns: None
+    Outputs: None, but displays a summary receipt using the turtle graphics library."""
+
+    file = open("orders.csv", "r")
+    total_order = 0
+    total_spent = 0
+
     for line in file:
-        line_list=line.split(",")
-        if line_list[0]==userid:
-            total_order+=1
-            total_spent+=float(line_list[1])
-    count=count_products(userid)
-    # receipt_print(userid,count,total_order,total_spent)
+        line_list = line.strip().split(",")
+        if line_list[0] == userid:
+            total_order += 1
+            total_spent += float(line_list[1])
     file.close()
+
+    count = count_products(userid)
+    receipt_print(userid, count, total_order, total_spent)
+
+def receipt_print(userid, count, total_order, total_spent):
+    pen.clear()
+    pen.penup()
+    screen = turtle.Screen()
+    screen.title("Customer Order Summary")
+    screen.setup(width=1.0, height=1.0)
+    screen.bgcolor("white")
+    height = screen.window_height()
+    top = height/2 - 75
+
+    # Receipt heading
+    draw_line(top+40)
+    write_text("WAREHOUSE", 0, top-10, "center", 26, "black", True)
+    write_text("CUSTOMER SUMMARY", 0, top-30, "center", 14, "black", True)
+    draw_line(top-40)
+
+    # Customer information
+    write_text("Customer ID:", -250, top-80,size = 14, bold=True)
+    write_text(userid, -120, top-80, colour="red",size=14, bold=True)
+    write_text("Total Orders:", -250, top-120, size=12, bold=True)
+    write_text(str(total_order), 250, top-120, "right", size=12, colour="DarkOrange", bold=True)
+    write_text("Total Spent:", -250, top-150, bold=True)
+    write_text(f"${total_spent:.2f}", 250, top-150, "right", 12, "black", True)
+    draw_line(top-160)
+
+    # Product heading
+    write_text("PRODUCT", -250, top-200, size=14, bold=True)
+    write_text("QUANTITY", 250, top-200, "right", 14, "black", True)
+    draw_line(top-220)
+
+    # Product quantities
+    current_y = top-260
+    items = ["Sponge", "Bottle", "Rook", "D12", "WitchHat", "Bowl"]
+    for i in range(len(items)):
+        write_text(items[i], -250, current_y)
+        write_text(str(count[i]), 250, current_y, "right")
+        current_y -= 25
+    draw_line(current_y)
+    current_y -= 40
+
+    write_text("Thank you for shopping with us!", 0, current_y, "center", 16, "green", True)
+    current_y -= 20
+    draw_line(current_y)
 
 
 def main():
@@ -412,22 +587,22 @@ def main():
         
         if (user_scan=="y"):
             scanner = True
-            item_list = []
+            item_list: list[list] = []
 
             # while scanner:
             #     barcode = scan_barcode()
 
             #     product_info = lookup_products(barcode)
-            #     item_list.append(product_info)
+            #     item_list += product_info
 
             #     scan_continue = input("Do you wish to continue scanning? \nY or N Only!")
             #     scan_continue = scan_continue.strip().lower()
             #     if scan_continue == "n":
             #         scanner = False
 
-            item_list.append(lookup_products("Sponge Bottle")) # remove later, testing only
+            item_list += lookup_products("Sponge Bottle") # remove later, testing only
 
-            pack_products(item_list)
+            # pack_products(item_list)
             complete_order(userid, item_list)
 
             new_order = input("Do you wish to do another order? \nY or N Only!")
@@ -439,12 +614,13 @@ def main():
             status = False
 
     customer_summary(userid)
+    screen.exitonclick()
 
 
 
 # Need to create users.csv and orders.csv before running
 ##TESTING AREA
-#main()
-u = lookup_products("Sponge Bottle Rook")
-print(u)
+main()
+# u = lookup_products("Sponge Bottle Rook")
+# print(u)
 # arm.end_arm_connection()
