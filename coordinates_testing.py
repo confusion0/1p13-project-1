@@ -33,7 +33,7 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
     """
     # Name: Justin Wang
     # MacID: wang1522
-    
+
     #Origin
     arm.home()
 
@@ -42,13 +42,15 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
         arm.rotate_gripper(gripper_angle*1.75)
     else:
         arm.rotate_gripper(gripper_angle)
-    
+
     arm.set_led_colour([1, 0, 0]) # Indicating the arm is moving (Red) [red,green,blue]
 
     #Picking object up process
     arm.rotate_base(base_angle) # Base Motor Command
     arm.rotate_elbow(elbow_angle) # Elbow Motor Command
     arm.rotate_shoulder(shoulder_angle) # Shoulder Motor Command
+
+    sleep(0.5)
     arm.rotate_gripper(-150) # Closing claw to MAX
 
     # Locking process
@@ -56,6 +58,7 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
         sleep(1)
         arm.rotate_gripper(-10)
     else:
+        sleep(1)
         arm.rotate_gripper(-3.5)
 
     #Reset to home
@@ -77,17 +80,17 @@ def grab_product(base_angle, shoulder_angle, elbow_angle, gripper_angle):
 
 
 arm.home()
-arm.rotate_gripper(-150) 
+arm.rotate_gripper(-150)
 
 
 ### USE THIS WORKFLOW ON THE DAY OF THE INTERVIEW TO GET THE COORDINATES
- 
+
 #base_angle, shoulder_angle, elbow_angle, gripper_angle
 # grab_product(27, 60, -25, 25) # sponge
 # grab_product(20, 53, -25, 30) # bottle
-# grab_product(14, 53, -20, 25) # rook
-# grab_product(8.5, 55, -18, 30) # dice
-# grab_product(-2.5, 55.5, -20, 12) # witch hat
+grab_product(8, 57, -30, 25) # rook
+# grab_product(1.5, 60, -28, 30) # dice (good)
+# grab_product(-8, 62.5, -35, 15) # witch hat (good)
 # grab_product(-8, 56.5, -19, 40) # bowl
 
 
@@ -96,3 +99,11 @@ arm.rotate_gripper(-150)
 # ---------------------------------------------------------------------------------
 
 arm.end_arm_connection()
+
+#base_angle, shoulder_angle, elbow_angle, gripper_angle
+# grab_product(22, 55, -30, 25) # sponge (good)
+# grab_product(13, 55, -32, 30) # bottle (good)
+# grab_product(8, 60, 30, 25) # rook
+# grab_product(1.5, 60, -28, 30) # dice (good)
+# grab_product(-8, 62.5, -35, 15) # witch hat (good)
+# grab_product(-8, 56.5, -19, 40) # bowl
